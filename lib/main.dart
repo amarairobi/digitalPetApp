@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async'; // needed for timer
 
 void main() {
   runApp(MaterialApp(
@@ -8,15 +9,64 @@ void main() {
 
 class DigitalPetApp extends StatefulWidget {
   @override
-  _DigitalPetAppState createState() => _DigitalPetAppState(); // manipulates the stateless widget
+  _DigitalPetAppState createState() => _DigitalPetAppState();
 }
 
 class _DigitalPetAppState extends State<DigitalPetApp> {
+  TextEditingController _nameController = TextEditingController();
+  bool _nameSet = false;
+
   String petName = "Your Pet";
   int happinessLevel = 50;
   int hungerLevel = 50;
 
-  void _playWithPet() { //void: not returning a value
+  Timer? _hungerTimer;
+  Timer? _winCheckTimer;
+  int _happinessDuration = 0; // tracks how long happiness has stayed high
+  bool _hasWon = false;
+  bool _hasLost = false; // NEW
+
+  @override
+  void initState() {
+    super.initState();
+
+    _hungerTimer = Timer.periodic(Duration(seconds: 30), (timer) {
+      setState(() {
+        hungerLevel += 5;
+        if (hungerLevel > 100) {
+          hungerLevel = 100;
+          happinessLevel -= 20;
+        }
+
+        // check loss condition
+        if (hungerLevel == 100 && happinessLevel <= 10 && !_hasLost) {
+          _hasLost = true;
+        }
+      });
+    });
+
+    _winCheckTimer = Timer.periodic(Duration(seconds: 1), (timer) {
+      if (happinessLevel > 80) {
+        _happinessDuration++;
+        if (_happinessDuration >= 180 && !_hasWon) { 
+          setState(() {
+            _hasWon = true;
+          });
+        }
+      } else {
+        _happinessDuration = 0; 
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _hungerTimer?.cancel();
+    _winCheckTimer?.cancel();
+    super.dispose();
+  }
+
+  void _playWithPet() {
     setState(() {
       happinessLevel += 10;
       _updateHunger();
@@ -38,6 +88,26 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
     }
   }
 
+  Color _moodColor(int happinessLevel) {
+    if (happinessLevel > 70) {
+      return Colors.green.shade700;
+    } else if (happinessLevel >= 30) {
+      return Colors.yellow.shade300;
+    } else {
+      return Colors.red.shade900;
+    }
+  }
+
+  String _moodText(int happinessLevel) {
+    if (happinessLevel > 70) {
+      return "Happy! 😁";
+    } else if (happinessLevel >= 30) {
+      return "Neutral. 😐";
+    } else {
+      return "Just plain unhappy. 😠";
+    }
+  }
+
   void _updateHunger() {
     setState(() {
       hungerLevel += 5;
@@ -45,16 +115,16 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
         hungerLevel = 100;
         happinessLevel -= 20;
       }
+
+      // check loss condition
+      if (hungerLevel == 100 && happinessLevel <= 10 && !_hasLost) {
+        _hasLost = true;
+      }
     });
   }
-// steps: find a picture of a pet(transparent,png),  create a color changing function, will go inside _dig pet app state, 
-// function will check for happiness level, will return appropriate color. if/else statement(if, elif, else)(happiness >=70 return green h >40 return yellow h<40 red.)
-// image asset asset.pet.png 
-// 2: mood. same if else statement(happy, neutral, unhappy/angry/pissed) mood function returns string based on happiness
-// 3: customizing. using text field to let the user type and submit something. they can name the pet, and submit it somewhere. txt and button
-// asic library and a timer for hunger, add linear progress indicators for setstate
+
   @override
-  Widget build(BuildContext context) { 
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text('Digital Pet'),
@@ -63,6 +133,40 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40.0),
+              child: TextField(
+                controller: _nameController,
+                decoration: InputDecoration(
+                  labelText: 'Enter Pet Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            SizedBox(height: 10.0),
+            ElevatedButton(
+              onPressed: () {
+                if (_nameController.text.isNotEmpty) {
+                  setState(() {
+                    petName = _nameController.text;
+                  });
+                }
+              },
+              child: Text('Confirm Name'),
+            ),
+            SizedBox(height: 20.0),
+            ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                _moodColor(happinessLevel),
+                BlendMode.modulate,
+              ),
+              child: Image.asset(
+                'assets/images/cat.png',
+                width: 200,
+                height: 200,
+              ),
+            ),
+            SizedBox(height: 16.0),
             Text(
               'Name: $petName',
               style: TextStyle(fontSize: 20.0),
@@ -77,7 +181,25 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
               'Hunger Level: $hungerLevel',
               style: TextStyle(fontSize: 20.0),
             ),
+            SizedBox(height: 16.0),
+            Text(
+              _moodText(happinessLevel),
+              style: TextStyle(fontSize: 18.0),
+            ),
             SizedBox(height: 32.0),
+            if (_hasWon)
+              Text(
+                "Congrats, you win! You kept your pet happy for longer than three minutes! :)",
+                style: TextStyle(fontSize: 18.0, color: Colors.blue),
+                textAlign: TextAlign.center,
+              ),
+            if (_hasLost)
+              Text(
+                "Game over! Your pet got too hungry and unhappy, c'mon now.",
+                style: TextStyle(fontSize: 18.0, color: Colors.red),
+                textAlign: TextAlign.center,
+              ),
+            SizedBox(height: 16.0),
             ElevatedButton(
               onPressed: _playWithPet,
               child: Text('Play with Your Pet'),
@@ -93,4 +215,3 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
     );
   }
 }
-
