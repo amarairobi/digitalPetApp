@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'dart:async'; // needed for timer
+import 'dart:async'; 
 
 void main() {
   runApp(MaterialApp(
@@ -19,12 +19,13 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
   String petName = "Your Pet";
   int happinessLevel = 50;
   int hungerLevel = 50;
+  int _energyLevel = 100; 
 
   Timer? _hungerTimer;
   Timer? _winCheckTimer;
   int _happinessDuration = 0; // tracks how long happiness has stayed high
   bool _hasWon = false;
-  bool _hasLost = false; // NEW
+  bool _hasLost = false; 
 
   @override
   void initState() {
@@ -41,6 +42,11 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
         // check loss condition
         if (hungerLevel == 100 && happinessLevel <= 10 && !_hasLost) {
           _hasLost = true;
+        }
+
+        // drain energy slowly
+        if (_energyLevel > 0) {
+          _energyLevel -= 2;
         }
       });
     });
@@ -70,6 +76,11 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
     setState(() {
       happinessLevel += 10;
       _updateHunger();
+
+   // drain energy
+      if (_energyLevel > 0) {
+        _energyLevel -= 10;
+      }
     });
   }
 
@@ -77,6 +88,11 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
     setState(() {
       hungerLevel -= 10;
       _updateHappiness();
+
+    // gives pet energy
+      if (_energyLevel < 100) {
+        _energyLevel += 5;
+      }
     });
   }
 
@@ -116,11 +132,22 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
         happinessLevel -= 20;
       }
 
-      // check loss condition
+  
       if (hungerLevel == 100 && happinessLevel <= 10 && !_hasLost) {
         _hasLost = true;
       }
     });
+  }
+
+
+  Color _energyColor(int level) {
+    if (level > 70) {
+      return Colors.green.shade700;
+    } else if (level > 40) {
+      return Colors.yellow.shade300;
+    } else {
+      return Colors.red.shade900;
+    }
   }
 
   @override
@@ -162,31 +189,43 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
               ),
               child: Image.asset(
                 'assets/images/cat.png',
-                width: 200,
-                height: 200,
+                width: 150,
+                height: 150,
               ),
             ),
-            SizedBox(height: 16.0),
+            SizedBox(height: 12.0),
             Text(
               'Name: $petName',
-              style: TextStyle(fontSize: 20.0),
+              style: TextStyle(fontSize: 16.0),
             ),
-            SizedBox(height: 16.0),
+            SizedBox(height: 12.0),
             Text(
               'Happiness Level: $happinessLevel',
-              style: TextStyle(fontSize: 20.0),
+              style: TextStyle(fontSize: 16.0),
             ),
-            SizedBox(height: 16.0),
+            SizedBox(height: 12.0),
             Text(
               'Hunger Level: $hungerLevel',
-              style: TextStyle(fontSize: 20.0),
+              style: TextStyle(fontSize: 16.0),
             ),
-            SizedBox(height: 16.0),
+            SizedBox(height: 12.0),
             Text(
               _moodText(happinessLevel),
-              style: TextStyle(fontSize: 18.0),
+              style: TextStyle(fontSize: 16.0),
             ),
-            SizedBox(height: 32.0),
+            SizedBox(height: 12.0),
+            Text(
+              'Energy Level: $_energyLevel',
+              style: TextStyle(fontSize: 16.0),
+            ),
+            SizedBox(height: 6.0),
+            LinearProgressIndicator(
+              value: _energyLevel / 100,
+              minHeight: 12,
+              backgroundColor: Colors.blue[100],
+              color: _energyColor(_energyLevel),
+            ),
+            SizedBox(height: 24.0),
             if (_hasWon)
               Text(
                 "Congrats, you win! You kept your pet happy for longer than three minutes! :)",
@@ -199,12 +238,12 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
                 style: TextStyle(fontSize: 18.0, color: Colors.red),
                 textAlign: TextAlign.center,
               ),
-            SizedBox(height: 16.0),
+            SizedBox(height: 12.0),
             ElevatedButton(
               onPressed: _playWithPet,
               child: Text('Play with Your Pet'),
             ),
-            SizedBox(height: 16.0),
+            SizedBox(height: 12.0),
             ElevatedButton(
               onPressed: _feedPet,
               child: Text('Feed Your Pet'),
@@ -215,3 +254,4 @@ class _DigitalPetAppState extends State<DigitalPetApp> {
     );
   }
 }
+
